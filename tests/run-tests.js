@@ -1,0 +1,61 @@
+"use strict";
+const C=require("../js/core.js");
+let pass=0,fail=0;
+const eq=(n,a,b)=>{const ok=JSON.stringify(a)===JSON.stringify(b);ok?pass++:fail++;console.log(ok?"ok":"FAIL",n,ok?"":JSON.stringify(a)+" != "+JSON.stringify(b));};
+const ok=(n,c)=>eq(n,!!c,true);
+eq("8 facts",C.FACTS.length,8);eq("9 types",C.TYPES.length,9);eq("8 quiz",C.QUIZ.length,8);
+eq("10 nutrients",C.NUTRIENTS.length,10);eq("3 yield levels",C.YIELD_LEVELS.length,3);
+for(const f of C.FACTS){ok(f.id+" en",f.en.t&&f.en.b&&f.en.s);ok(f.id+" bn",f.bn.t&&f.bn.b&&f.bn.s);ok(f.id+" bn script",/[\u0980-\u09FF]/.test(f.bn.t+f.bn.b));}
+for(const t of C.TYPES){ok(t.id+" names",t.en.n&&t.bn.n&&t.en.d&&t.bn.d);ok(t.id+" kind",["bari","local","lookalike"].includes(t.kind));ok(t.id+" bn script",/[\u0980-\u09FF]/.test(t.bn.n+t.bn.d));}
+eq("6 bari",C.TYPES.filter(t=>t.kind==="bari").length,6);
+eq("2 local",C.TYPES.filter(t=>t.kind==="local").length,2);
+eq("1 lookalike",C.TYPES.filter(t=>t.kind==="lookalike").length,1);
+eq("unique type ids",new Set(C.TYPES.map(t=>t.id)).size,9);
+eq("unique fact ids",new Set(C.FACTS.map(f=>f.id)).size,8);
+ok("lookalike is ash gourd NOT lau",C.TYPES.find(t=>t.kind==="lookalike").en.n.includes("NOT bottle gourd"));
+ok("no Lau-6 figure quoted",C.TYPES.find(t=>t.id==="lau5").en.d.includes("no Lau-6 figure is quoted"));
+ok("bitter warning present",C.FACTS.find(f=>f.id==="bitter").en.b.includes("three deaths"));
+ok("yield gap kept apart",C.FACTS.find(f=>f.id==="yield-gap").en.b.includes("not one average"));
+for(const q of C.QUIZ){eq("quiz opts",q.en.o.length,4);eq("quiz bn opts",q.bn.o.length,4);ok("quiz answer range",q.answer>=0&&q.answer<4);ok("quiz why",q.en.why&&q.bn.why);ok("quiz bn script",/[\u0980-\u09FF]/.test(q.bn.q));}
+for(const n of C.NUTRIENTS){ok(n.key+" per100",n.per100>0&&n.unit&&n.en&&n.bn);}
+for(const y of C.YIELD_LEVELS){ok(y.key+" level",y.tHa>0&&y.en&&y.bn&&/[\u0980-\u09FF]/.test(y.bn));}
+eq("yield tHa values",C.YIELD_LEVELS.map(y=>y.tHa),[16.1,45,60]);
+eq("bnNum",C.bnNum("2026"),"২০২৬");
+eq("decimal m2",C.DECIMAL_M2,40.4686);eq("decimal per ha",C.DECIMAL_PER_HA,247.105);
+const p=C.planner(100,"national");
+eq("planner ha",p.ha,0.404686);eq("planner m2",p.m2,4046.86);
+eq("planner yield national 16.1",p.yieldKg,6515);
+eq("planner yields all",p.yields,{national:6515,bari:18211,frg:24281});
+eq("planner range",p.rangeKg,[6515,24281]);
+eq("planner pits 2x2m",p.pits,1011);eq("planner plants 2/pit",p.plants,2022);
+eq("planner seed BAMIS low",p.seedBamisLowG,400);eq("planner seed BAMIS high",p.seedBamisHighG,500);
+eq("planner seed polybag low",p.seedPolybagLowG,323.75);eq("planner seed polybag high",p.seedPolybagHighG,404.69);
+ok("direct seed > polybag seed",p.seedBamisLowG>p.seedPolybagLowG);
+eq("planner frg choice",C.planner(100,"frg").yieldKg,24281);
+eq("planner zero rejected",C.planner(0,"national"),null);
+eq("planner negative rejected",C.planner(-5,"national"),null);
+eq("planner huge rejected",C.planner(100001,"national"),null);
+eq("planner bad level rejected",C.planner(100,"nope"),null);
+eq("addDays +60",C.addDays("2026-09-01",60),"2026-10-31");
+eq("addDays +70",C.addDays("2026-09-01",70),"2026-11-10");
+eq("addDays invalid date",C.addDays("2026-02-30",60),null);
+eq("addDays garbage",C.addDays("hello",60),null);
+eq("window Sep rabi",C.sowingWindow("2026-09-01"),"bamis-rabi");
+eq("window Nov nctb-only",C.sowingWindow("2026-11-15"),"nctb-only");
+eq("window Mar summer",C.sowingWindow("2026-03-01"),"bamis-summer");
+eq("window Jun outside",C.sowingWindow("2026-06-01"),"outside");
+eq("window invalid",C.sowingWindow("2026-02-30"),null);
+const n=C.nutrition(200);
+eq("nutrition rows",n.length,10);
+eq("nutrition energy 200g",n.find(x=>x.key==="energy").amount,28);
+eq("nutrition water 200g",n.find(x=>x.key==="water").amount,191);
+eq("nutrition potassium 200g",n.find(x=>x.key==="potassium").amount,300);
+eq("nutrition zero rejected",C.nutrition(0),null);
+eq("nutrition huge rejected",C.nutrition(5001),null);
+ok("valid entry",C.validEntry({date:"2026-12-01",kg:12.5,note:"macha"}));
+ok("entry bad date rejected",!C.validEntry({date:"2026-02-30",kg:1}));
+ok("entry zero kg rejected",!C.validEntry({date:"2026-12-01",kg:0}));
+ok("entry long note rejected",!C.validEntry({date:"2026-12-01",kg:1,note:"x".repeat(121)}));
+ok("entry null rejected",!C.validEntry(null));
+console.log(`\n${pass}/${pass+fail} tests passed`);
+process.exit(fail?1:0);
